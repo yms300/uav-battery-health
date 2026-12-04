@@ -74,15 +74,11 @@ For clustering we use six degradation features: cycle count, internal resistance
 
 Figure 1 shows the two target distributions. SOC is strongly concentrated at low charge: more than half of the records have SOC equal to zero, and the remaining values spread towards 100%. SOH is much closer to a symmetric distribution, with a mean of 86.7% and a standard deviation of 7.9%. The contrast explains why SOC is difficult to predict as a continuous target but useful as a state label, while SOH is well suited to regression.
 
-::: {.fullfig .w75}
 ![Figure 1: Distributions of SOC and SOH. SOC has a large point mass at zero, whereas SOH is approximately symmetric.](images/fig1-dist.png)
-:::
 
 Figure 2 plots SOH against cycle count. The relationship is strong and monotone decreasing, with a Pearson correlation of -0.96. Internal resistance has a correlation of -0.93 with SOH, and capacity fade and resistance growth are also closely related to health. These are the signals that the regression models exploit.
 
-::: {.fullfig .w60}
 ![Figure 2: SOH declines with cycle count. Colour encodes internal resistance.](images/fig3-soh-cycle.png)
-:::
 
 ## 5.2 SOH Regression
 
@@ -96,9 +92,7 @@ Table 2 reports the test-set results. The stacked ensemble is the best model, wi
 | Stacking ensemble | 2.200 | 1.748 | 0.9229 |
 : Table 2: SOH regression results on the test set. Errors are in percentage points of SOH.
 
-::: {.fullfig .w55}
 ![Figure 3: Predicted versus actual SOH for the stacked ensemble. The dashed line is the ideal y = x.](images/fig4-scatter.png)
-:::
 
 Figure 3 shows that the predictions follow the diagonal closely across the full SOH range. The largest deviations occur at the low-SOH end, where the model has fewer examples. The feature-importance analysis in Appendix D ranks cycle count, internal resistance and capacity fade as the dominant predictors. The near-equivalence of linear and tree models is consistent with the monotone, almost linear relationship in Figure 2.
 
@@ -124,17 +118,13 @@ Table 3 reports the overall classification results. Gradient boosting is clearly
 
 Table 4 and Figure 4 give the per-class view. `Low_SOC` is almost perfectly separated (F1 = 0.987), and `Healthy_High_SOC` and `Aging_State` also exceed 0.88 F1. `Moderate_State` is the most confused among the charge states, because its SOC range lies between the low and high groups. `Degraded` is the hardest class: only nine test records belong to it, the recall is 0.222, and most errors are assigned to `Aging_State`. This is an expected consequence of having 47 examples in the full dataset.
 
-::: {.fullfig .w55}
 ![Figure 4: Confusion matrix of the gradient-boosting classifier.](images/fig6-confusion.png)
-:::
 
 ## 5.4 Health-State Clustering
 
 Figure 5 shows the elbow curve and silhouette score. The silhouette score is highest at K = 2 (0.547) and decreases for larger values of K. The elbow curve is also consistent with a small number of groups. We therefore use K = 2 for the final segmentation.
 
-::: {.fullfig .w60}
 ![Figure 5: Elbow curve and silhouette score for K = 2,...,8.](images/fig7-elbow.png)
-:::
 
 Table 5 profiles the two groups. The healthy group contains 7,509 records with a mean SOH of 93.3%, about 251 cycles, an internal resistance of 29.8 mΩ and 6.3% capacity fade. The aging group contains 7,491 records with a mean SOH of 80.0%, about 749 cycles, an internal resistance of 50.5 mΩ and 18.9% capacity fade. Mean SOC is almost identical in the two groups (22.8% versus 22.5%), which shows that the clustering is driven by health rather than by charge level.
 
@@ -228,14 +218,20 @@ Table 6 lists the main configuration choices. All models use the same standardis
 
 Figure 6 shows the correlation matrix of the main electrical, thermal and aging variables. Figure 7 reports the ten most important SOH predictors from the random forest. Figure 8 shows the PCA projection of the clustering features.
 
-::: {.fullfig .w55}
 ![Figure 6: Correlation matrix of key battery variables.](images/fig2-heatmap.png)
-:::
 
-::: {.fullfig .w55}
 ![Figure 7: Top SOH predictors by random-forest importance.](images/fig5-importance.png)
-:::
 
-::: {.fullfig .w55}
 ![Figure 8: PCA projection of the degradation features, coloured by K-means cluster.](images/fig8-pca.png)
-:::
+
+# Appendix E. Evaluation Metrics and Interpretation
+
+For regression, RMSE is the square root of the mean squared error and penalizes large deviations; it is expressed in percentage points of SOH. MAE is the mean absolute error and is less sensitive to outliers. R² is one minus the ratio of residual variance to total variance, so a value of 0.923 means the model explains 92.3% of the variation in the test set.
+
+For classification, accuracy is the fraction of correctly predicted records. Macro-F1 averages the F1 score of each class with equal weight, so it reflects performance on rare classes. This matters here because Low_SOC contains most records and Degraded contains only 47. A model can have high accuracy while still missing most degraded packs.
+
+For clustering, the silhouette score of a point is (b - a) / max(a, b), where a is the mean distance to points in its own cluster and b is the mean distance to the nearest other cluster. The mean silhouette ranges from -1 to 1; 0.55 indicates moderate but usable separation. The elbow curve provides a complementary view based on within-cluster inertia.
+
+These metrics answer different questions. RMSE and MAE describe the size of prediction errors in percentage points. R² describes how much of the variation is captured. Accuracy and macro-F1 describe overall and class-balanced classification. Silhouette describes how well separated the discovered groups are. Reporting all of them prevents a single number from hiding a weakness.
+
+In practice, a regression error of about 2 percentage points is small relative to the SOH range of 65-100%, so the model could support maintenance screening. The classification result is strong for the dominant charge states but weaker for Degraded, so a deployment should use a lower decision threshold or a cost-sensitive loss for that class. The two-cluster solution is best treated as a maintenance segmentation rather than a precise health diagnosis.
