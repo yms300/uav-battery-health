@@ -60,12 +60,32 @@ body {
 main.columns {
   column-count: 2;
   column-gap: 0.30in;
-  column-fill: auto;
+  column-fill: balance;
 }
 
 main.columns > .wide {
+  break-inside: avoid;
+}
+
+main.columns > .fullfig {
   column-span: all;
-  break-before: column;
+}
+
+.fullfig figure {
+  width: 70%;
+  margin: 6pt auto 10pt auto;
+}
+
+.fullfig.w75 figure {
+  width: 75%;
+}
+
+.fullfig.w60 figure {
+  width: 60%;
+}
+
+.fullfig.w55 figure {
+  width: 55%;
 }
 
 main.columns > .wide table {
@@ -114,12 +134,10 @@ code {
 
 figure {
   margin: 6pt 0 8pt 0;
-  break-inside: avoid;
-  page-break-inside: avoid;
 }
 
 figure img {
-  width: 100%;
+  width: 96%;
   height: auto;
   display: block;
   margin: 0 auto;

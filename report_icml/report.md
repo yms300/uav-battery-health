@@ -74,11 +74,15 @@ For clustering we use six degradation features: cycle count, internal resistance
 
 Figure 1 shows the two target distributions. SOC is strongly concentrated at low charge: more than half of the records have SOC equal to zero, and the remaining values spread towards 100%. SOH is much closer to a symmetric distribution, with a mean of 86.7% and a standard deviation of 7.9%. The contrast explains why SOC is difficult to predict as a continuous target but useful as a state label, while SOH is well suited to regression.
 
+::: {.fullfig .w75}
 ![Figure 1: Distributions of SOC and SOH. SOC has a large point mass at zero, whereas SOH is approximately symmetric.](images/fig1-dist.png)
+:::
 
 Figure 2 plots SOH against cycle count. The relationship is strong and monotone decreasing, with a Pearson correlation of -0.96. Internal resistance has a correlation of -0.93 with SOH, and capacity fade and resistance growth are also closely related to health. These are the signals that the regression models exploit.
 
+::: {.fullfig .w60}
 ![Figure 2: SOH declines with cycle count. Colour encodes internal resistance.](images/fig3-soh-cycle.png)
+:::
 
 ## 5.2 SOH Regression
 
@@ -92,9 +96,11 @@ Table 2 reports the test-set results. The stacked ensemble is the best model, wi
 | Stacking ensemble | 2.200 | 1.748 | 0.9229 |
 : Table 2: SOH regression results on the test set. Errors are in percentage points of SOH.
 
+::: {.fullfig .w55}
 ![Figure 3: Predicted versus actual SOH for the stacked ensemble. The dashed line is the ideal y = x.](images/fig4-scatter.png)
+:::
 
-Figure 3 shows that the predictions follow the diagonal closely across the full SOH range. The largest deviations occur at the low-SOH end, where the model has fewer examples. The feature-importance analysis in Appendix A ranks cycle count, internal resistance and capacity fade as the dominant predictors. The near-equivalence of linear and tree models is consistent with the monotone, almost linear relationship in Figure 2.
+Figure 3 shows that the predictions follow the diagonal closely across the full SOH range. The largest deviations occur at the low-SOH end, where the model has fewer examples. The feature-importance analysis in Appendix D ranks cycle count, internal resistance and capacity fade as the dominant predictors. The near-equivalence of linear and tree models is consistent with the monotone, almost linear relationship in Figure 2.
 
 ## 5.3 Battery-State Classification
 
@@ -118,13 +124,17 @@ Table 3 reports the overall classification results. Gradient boosting is clearly
 
 Table 4 and Figure 4 give the per-class view. `Low_SOC` is almost perfectly separated (F1 = 0.987), and `Healthy_High_SOC` and `Aging_State` also exceed 0.88 F1. `Moderate_State` is the most confused among the charge states, because its SOC range lies between the low and high groups. `Degraded` is the hardest class: only nine test records belong to it, the recall is 0.222, and most errors are assigned to `Aging_State`. This is an expected consequence of having 47 examples in the full dataset.
 
+::: {.fullfig .w55}
 ![Figure 4: Confusion matrix of the gradient-boosting classifier.](images/fig6-confusion.png)
+:::
 
 ## 5.4 Health-State Clustering
 
 Figure 5 shows the elbow curve and silhouette score. The silhouette score is highest at K = 2 (0.547) and decreases for larger values of K. The elbow curve is also consistent with a small number of groups. We therefore use K = 2 for the final segmentation.
 
+::: {.fullfig .w60}
 ![Figure 5: Elbow curve and silhouette score for K = 2,...,8.](images/fig7-elbow.png)
+:::
 
 Table 5 profiles the two groups. The healthy group contains 7,509 records with a mean SOH of 93.3%, about 251 cycles, an internal resistance of 29.8 mΩ and 6.3% capacity fade. The aging group contains 7,491 records with a mean SOH of 80.0%, about 749 cycles, an internal resistance of 50.5 mΩ and 18.9% capacity fade. Mean SOC is almost identical in the two groups (22.8% versus 22.5%), which shows that the clustering is driven by health rather than by charge level.
 
@@ -138,7 +148,7 @@ Table 5 profiles the two groups. The healthy group contains 7,509 records with a
 | Mean SOC (%) | 22.82 | 22.46 |
 : Table 5: Cluster profiles for the K = 2 solution.
 
-The PCA projection in Appendix A shows two separated regions, although the separation is less clear than the one-dimensional SOH gap because the projection discards information. The practical interpretation is still useful: the two groups correspond to maintenance-relevant health tiers, not to arbitrary subdivisions of the data.
+The PCA projection in Appendix D shows two separated regions, although the separation is less clear than the one-dimensional SOH gap because the projection discards information. The practical interpretation is still useful: the two groups correspond to maintenance-relevant health tiers, not to arbitrary subdivisions of the data.
 
 # 6. Discussion
 
@@ -186,17 +196,7 @@ Wolpert, D. H. (1992). Stacked generalization. *Neural Networks*, 5(2), 241-259.
 
 Kaggle (2026). UAV Battery SOC and SOH Monitoring Dataset. https://www.kaggle.com/datasets/colabsss/uav-battery-soc-and-soh-monitoring-dataset
 
-# Appendix A. Additional Figures
-
-Figure 6 shows the correlation matrix of the main electrical, thermal and aging variables. Figure 7 reports the ten most important SOH predictors from the random forest. Figure 8 shows the PCA projection of the clustering features.
-
-![Figure 6: Correlation matrix of key battery variables.](images/fig2-heatmap.png)
-
-![Figure 7: Top SOH predictors by random-forest importance.](images/fig5-importance.png)
-
-![Figure 8: PCA projection of the degradation features, coloured by K-means cluster.](images/fig8-pca.png)
-
-# Appendix B. Reproducibility
+# Appendix A. Reproducibility
 
 All experiments use scikit-learn with a fixed random seed of 42. The regression and classification splits are 80/20. The classification split is stratified. The random forest uses 300 trees; gradient boosting uses 300 trees and a learning rate of 0.05. The stacking ensemble uses five-fold internal cross-validation and a linear meta-learner. K-means is fitted with ten initialisations for each value of K.
 
@@ -204,44 +204,38 @@ The dataset, analysis code, figures and presentation are available in the projec
 
 https://github.com/yms300/uav-battery-health
 
-# Appendix C. Variable Dictionary
+# Appendix B. Variable Dictionary
 
-Table 6 summarises the variables that carry most of the signal in the analysis. The full dataset contains 37 columns, including identifiers and derived indicators.
+The main variables are pack voltage and current, temperature, internal resistance, cycle count, SOC and SOH. Capacity fade and resistance growth describe aging, while coulombic and energy efficiency describe conversion losses. Flight phase, operation mode and battery chemistry provide categorical context. The state label combines charge and health bands.
 
-::: {.wide}
-| Variable | Description |
-|---|---|
-| `voltage_v` | Pack terminal voltage (V) |
-| `current_a` | Discharge or charge current (A) |
-| `temperature_c` | Pack temperature (°C) |
-| `internal_resistance_mohm` | Internal resistance (mΩ) |
-| `cycle_count` | Number of completed charge-discharge cycles |
-| `soc_pct` | State of charge (%) |
-| `soh_pct` | State of health (%) |
-| `capacity_fade_pct` | Capacity loss relative to nominal (%) |
-| `resistance_growth_pct` | Increase in internal resistance (%) |
-| `energy_efficiency_pct` | Round-trip energy efficiency (%) |
-| `flight_phase` | Ground, takeoff, climb, cruise, hover, descent or landing |
-| `operation_mode` | Charging, discharging or idle |
-| `battery_type` | LiPo, Li-ion or LiHV |
-| `battery_state_category` | Five-class health and charge label |
-: Table 6: Key variables used in the analysis.
+# Appendix C. Model Configuration
+
+Table 6 lists the main configuration choices. All models use the same standardised feature matrix and the same train-test split, so the comparison is controlled.
+
+| Model and configuration |
+|---|
+| Linear regression — Ordinary least squares |
+| Random forest — 300 trees, squared-error criterion |
+| Gradient boosting — 300 trees, learning rate 0.05 |
+| Stacking ensemble — Random forest + gradient boosting, five-fold CV, linear meta-learner |
+| Logistic regression — Balanced class weights, maximum 1,000 iterations |
+| Random forest classifier — 300 trees, balanced class weights |
+| Gradient boosting classifier — 300 trees, learning rate 0.05 |
+| K-means — K = 2,...,8, ten initialisations per K |
+: Table 6: Model configuration and hyperparameters.
+
+# Appendix D. Additional Figures
+
+Figure 6 shows the correlation matrix of the main electrical, thermal and aging variables. Figure 7 reports the ten most important SOH predictors from the random forest. Figure 8 shows the PCA projection of the clustering features.
+
+::: {.fullfig .w55}
+![Figure 6: Correlation matrix of key battery variables.](images/fig2-heatmap.png)
 :::
 
-# Appendix D. Model Configuration
+::: {.fullfig .w55}
+![Figure 7: Top SOH predictors by random-forest importance.](images/fig5-importance.png)
+:::
 
-Table 7 lists the main configuration choices. All models use the same standardised feature matrix and the same train-test split, so the comparison is controlled.
-
-::: {.wide}
-| Model | Configuration |
-|---|---|
-| Linear regression | Ordinary least squares |
-| Random forest | 300 trees, squared-error criterion |
-| Gradient boosting | 300 trees, learning rate 0.05 |
-| Stacking ensemble | Random forest + gradient boosting, five-fold CV, linear meta-learner |
-| Logistic regression | Balanced class weights, maximum 1,000 iterations |
-| Random forest classifier | 300 trees, balanced class weights |
-| Gradient boosting classifier | 300 trees, learning rate 0.05 |
-| K-means | K = 2,...,8, ten initialisations per K |
-: Table 7: Model configuration and hyperparameters.
+::: {.fullfig .w55}
+![Figure 8: PCA projection of the degradation features, coloured by K-means cluster.](images/fig8-pca.png)
 :::

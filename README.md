@@ -54,5 +54,5 @@ python analysis.py
 - `report_icml/` — report source (Markdown, CSS, figures)
 - `generate_speech_pdf.py` — speech-script PDF generator
 - `output/UAV_Battery_Health_Prediction_v6.pptx` — final 9-slide presentation
-- `output/UAV_Battery_Health_Report.pdf` — 8-page project report
+- `output/UAV_Battery_Health_Report_v7.pdf` — 9-page project report
 - `output/UAV_Battery_Speech_Script.pdf` — 10-page speech script (one page per slide plus Q&A)
