@@ -53,8 +53,6 @@ python analysis.py
 - `results/` — metric summary and cluster profiles
 - `report_icml/` — report source (Markdown, CSS, figures)
 - `generate_speech_pdf.py` — speech-script PDF generator
-- `generate_speech_pdf_7min.py` — expanded 7-8 minute script generator
 - `output/UAV_Battery_Health_Prediction_v6.pptx` — final 9-slide presentation
 - `output/UAV_Battery_Health_Report_v9.pdf` — 8-page project report
 - `output/UAV_Battery_Speech_Script.pdf` — 10-page speech script (one page per slide plus Q&A)
-- `output/UAV_Battery_Speech_Script_7min.pdf` — expanded 7-8 minute speech script

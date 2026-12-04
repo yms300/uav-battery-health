@@ -7,5 +7,7 @@ data/*.zip
 output/UAV_Battery_Health_Prediction_v2.pptx
 output/UAV_Battery_Health_Report.pdf
 output/UAV_Battery_Health_Report_v7.pdf
+generate_speech_pdf_7min.py
+output/UAV_Battery_Speech_Script_7min.pdf
 template.pptx
 report_icml/report.html
