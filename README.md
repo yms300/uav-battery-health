@@ -4,6 +4,8 @@ Data mining course project: predict UAV battery state of health (SOH) and state 
 charge (SOC), classify battery state, and discover battery health groups with
 unsupervised clustering.
 
+Repository: https://github.com/yms300/uav-battery-health
+
 ## Dataset
 
 UAV Battery SOC/SOH Monitoring Dataset
@@ -51,6 +53,6 @@ python analysis.py
 - `results/` — metric summary and cluster profiles
 - `report_icml/` — report source (Markdown, CSS, figures)
 - `generate_speech_pdf.py` — speech-script PDF generator
-- `output/UAV_Battery_Health_Prediction_v5.pptx` — final 9-slide presentation
+- `output/UAV_Battery_Health_Prediction_v6.pptx` — final 9-slide presentation
 - `output/UAV_Battery_Health_Report.pdf` — 8-page project report
 - `output/UAV_Battery_Speech_Script.pdf` — 10-page speech script (one page per slide plus Q&A)
