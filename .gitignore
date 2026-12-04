@@ -6,5 +6,6 @@ data/*.zip
 ~$*
 output/UAV_Battery_Health_Prediction_v2.pptx
 output/UAV_Battery_Health_Report.pdf
+output/UAV_Battery_Health_Report_v7.pdf
 template.pptx
 report_icml/report.html
