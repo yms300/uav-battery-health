@@ -1,0 +1,85 @@
+{
+  "flight_duration_max_abs_corr": 0.02,
+  "n_rows": 15000,
+  "n_features": 37,
+  "regression": {
+    "target": "soh_pct",
+    "features": 25,
+    "best_model": "Stacking Ensemble",
+    "metrics": {
+      "Linear Regression": {
+        "rmse": 2.203,
+        "mae": 1.749,
+        "r2": 0.9227
+      },
+      "Random Forest": {
+        "rmse": 2.239,
+        "mae": 1.776,
+        "r2": 0.9201
+      },
+      "Gradient Boosting": {
+        "rmse": 2.204,
+        "mae": 1.75,
+        "r2": 0.9227
+      },
+      "Stacking Ensemble": {
+        "rmse": 2.2,
+        "mae": 1.748,
+        "r2": 0.9229
+      }
+    }
+  },
+  "classification": {
+    "target": "battery_state_category",
+    "classes": [
+      "Aging_State",
+      "Degraded",
+      "Healthy_High_SOC",
+      "Low_SOC",
+      "Moderate_State"
+    ],
+    "best_model": "Gradient Boosting",
+    "metrics": {
+      "Logistic Regression": {
+        "accuracy": 0.866,
+        "macro_f1": 0.6929
+      },
+      "Random Forest": {
+        "accuracy": 0.8987,
+        "macro_f1": 0.6976
+      },
+      "Gradient Boosting": {
+        "accuracy": 0.947,
+        "macro_f1": 0.7713
+      }
+    }
+  },
+  "clustering": {
+    "features": 6,
+    "k_opt": 2,
+    "silhouette": 0.5474,
+    "cluster_profile": {
+      "0": {
+        "soh_pct": 93.28,
+        "cycle_count": 251.51,
+        "internal_resistance_mohm": 29.83,
+        "capacity_fade_pct": 6.32,
+        "soc_pct": 22.82
+      },
+      "1": {
+        "soh_pct": 80.0,
+        "cycle_count": 748.6,
+        "internal_resistance_mohm": 50.45,
+        "capacity_fade_pct": 18.9,
+        "soc_pct": 22.46
+      }
+    }
+  },
+  "class_distribution": {
+    "Low_SOC": 10361,
+    "Healthy_High_SOC": 1772,
+    "Aging_State": 1483,
+    "Moderate_State": 1337,
+    "Degraded": 47
+  }
+}

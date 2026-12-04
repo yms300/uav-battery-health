@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.build/
+.codex-finalizer/
+data/*.zip
+~$*
+output/UAV_Battery_Health_Prediction_v2.pptx
+template.pptx
+report_icml/report.html

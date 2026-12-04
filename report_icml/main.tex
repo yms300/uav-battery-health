@@ -1,0 +1,661 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\columnsep}{0.30in}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\pagestyle{plain}
+
+\title{\vspace{-1.2em}}
+\author{}
+\date{}
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+{\LARGE\bfseries Predicting UAV Battery State of Health and State of Charge:\\[0.15em]
+A Data Mining Study\par}
+\vspace{0.8em}
+{\large Minsen Yu\par}
+{\normalsize Student ID: 202612231021\par}
+{\normalsize Machine Learning Course Project\par}
+{\normalsize December 2026\par}
+\end{center}
+\vspace{0.6em}
+\begin{center}
+\begin{minipage}{0.88\textwidth}
+\small
+\noindent\textbf{Abstract.}
+Battery state of health (SOH) and state of charge (SOC) are central to the safe
+operation of unmanned aerial vehicles (UAVs). This study analyses a public UAV
+battery monitoring dataset with 15,000 records and 37 variables using a data
+mining pipeline that combines exploratory analysis, regression, classification
+and clustering. SOH is predicted from operating and aging signals with linear
+regression, random forests, gradient boosting and a stacked ensemble. The
+stacked model reaches $R^2=0.923$ with an RMSE of 2.20\% and an MAE of 1.75\%.
+A gradient-boosted classifier predicts five battery states with 94.7\% accuracy
+and a macro-F1 of 0.77. K-means clustering on degradation signals, with $K$
+selected by the elbow and silhouette criteria, separates batteries into a
+healthy group (SOH $\approx$ 93\%, about 251 cycles) and an aging group
+(SOH $\approx$ 80\%, about 749 cycles). Cycle count and internal resistance
+dominate SOH, and a linear model already captures most of the signal. We discuss
+class imbalance, the exclusion of flight duration, and the limitations of a
+dataset whose relationships appear strongly regularised.
+\end{minipage}
+\end{center}
+\vspace{1.0em}
+]
+
+\section{Introduction}
+
+Unmanned aerial vehicles depend on rechargeable lithium batteries for
+propulsion, sensing and communication. Two quantities govern how a battery can
+be used. State of charge (SOC) describes the remaining energy as a percentage of
+the current capacity. State of health (SOH) describes how much capacity and
+power capability the battery has lost relative to its nominal condition. An
+operator who can estimate both quantities can plan mission duration, schedule
+maintenance, and reduce the risk of an in-flight failure.
+
+Battery management systems measure voltage, current and temperature, but they do
+not observe SOH or SOC directly. Estimation therefore relies on models that map
+measurable signals to these hidden states. Physics-based models use equivalent
+circuits or electrochemical equations and can be accurate when their parameters
+are known. Data-driven models instead learn the mapping from historical
+telemetry and can capture nonlinear behaviour without an explicit physical
+model. Both approaches are active areas of battery research.
+
+Most data-driven studies focus on a single task: predicting SOH, estimating SOC,
+or classifying a fault. A UAV operator, however, needs several questions
+answered at once. How healthy is this pack? What charge state is it in? Which
+packs behave like one another and should be grouped for maintenance? A pipeline
+that addresses these questions together is more useful than an isolated
+regression model, and it also exposes how the different tasks relate.
+
+This paper studies a public UAV battery monitoring dataset and builds such a
+pipeline. The contributions are fourfold.
+
+\begin{itemize}
+\item We characterise the dataset with exploratory analysis, including
+distributions, correlations and the relationship between SOH and cycle count.
+\item We compare linear regression, random forests, gradient boosting and a
+stacked ensemble for SOH prediction.
+\item We train and evaluate a five-class battery-state classifier under strong
+class imbalance, reporting both accuracy and macro-F1.
+\item We use K-means clustering on degradation signals to discover battery
+health groups, and we profile the resulting segments.
+\end{itemize}
+
+The main results are a SOH regression $R^2$ of 0.923, a battery-state accuracy
+of 94.7\%, and a two-group health segmentation with a silhouette score of 0.55.
+The analysis also shows that a linear model is competitive with tree ensembles,
+which suggests that the dominant aging relationships in this dataset are close
+to linear.
+
+\section{Related Work}
+
+Battery health estimation is commonly divided into model-based and data-driven
+methods. Model-based approaches describe the cell with equivalent-circuit or
+electrochemical models and estimate hidden states with observers or Kalman
+filters. They can be accurate and interpretable, but they require careful
+parameter identification and can be sensitive to temperature and aging.
+Data-driven approaches learn from measured data and are attractive when a
+reliable physical model is unavailable or when large telemetry datasets exist.
+
+For tabular regression, random forests \citep{breiman2001} and gradient boosting
+\citep{friedman2001} are strong general-purpose baselines. Random forests average
+many decorrelated decision trees and are robust to irrelevant features.
+Gradient boosting fits trees sequentially, with each tree correcting the
+residual of the current ensemble. Stacked generalization \citep{wolpert1992}
+combines the predictions of several base learners with a meta-learner and can
+improve stability when the base models make different errors.
+
+Clustering is widely used to segment operating conditions and equipment states.
+K-means \citep{macqueen1967} partitions observations into a fixed number of
+groups by minimising within-cluster variance. The number of clusters is often
+chosen with the elbow method or the silhouette score \citep{rousseeuw1987}, and
+the resulting groups are interpreted through their feature profiles
+\citep{kaufman1990}. In battery analytics, clustering can reveal usage regimes,
+aging stages or groups of packs that warrant the same maintenance action.
+
+The present study differs from a single-task benchmark in that it applies
+exploratory analysis, regression, classification and clustering to the same UAV
+battery dataset. This makes the relationship between health estimation, state
+classification and unsupervised segmentation explicit. All models are
+implemented with the scikit-learn library \citep{pedregosa2011}, which also makes
+the pipeline straightforward to reproduce.
+
+\section{Dataset}
+
+We use the public UAV Battery SOC and SOH Monitoring Dataset
+\citep{kaggle2026}. It contains 15,000 records and 37 columns. Each record
+describes a battery observation with identifiers, chemistry, operation mode,
+flight phase, electrical measurements, thermal measurements, capacity and
+resistance indicators, and derived efficiency measures.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Property & Value \\
+\midrule
+Records & 15,000 \\
+Columns & 37 \\
+Missing values & 0 \\
+Duplicate rows & 0 \\
+Battery types & LiPo, Li-ion, LiHV \\
+Flight phases & 7 \\
+Operation modes & 3 \\
+Targets & SOC (\%), SOH (\%) \\
+State classes & 5 \\
+\bottomrule
+\end{tabular}
+\caption{Dataset summary.}
+\label{tab:dataset}
+\end{table}
+
+The two continuous targets are \texttt{soc\_pct} and \texttt{soh\_pct}. SOC
+ranges from 0 to 100\%, while SOH ranges from 65.7 to 100\%. A categorical
+column, \texttt{battery\_state\_category}, assigns each record to one of five
+states: \texttt{Low\_SOC}, \texttt{Moderate\_State},
+\texttt{Healthy\_High\_SOC}, \texttt{Aging\_State} and \texttt{Degraded}. The
+class distribution is strongly imbalanced. \texttt{Low\_SOC} contains 10,361
+records (69.1\%), followed by \texttt{Healthy\_High\_SOC} (1,772),
+\texttt{Aging\_State} (1,483), \texttt{Moderate\_State} (1,337) and
+\texttt{Degraded} (47).
+
+The dataset has no missing values and no duplicate rows, so imputation is not
+required. Battery chemistry is also imbalanced: LiPo accounts for 8,190 records,
+Li-ion for 4,560 and LiHV for 2,250. The seven flight phases are almost evenly
+represented, with between 2,095 and 2,190 records each.
+
+Two properties of the data matter for interpretation. First, several variables
+are nearly deterministic functions of one another. The sum of SOC and depth of
+discharge is approximately 99.5 for the average record, and SOH is very strongly
+associated with cycle count and internal resistance. Second, the categorical
+classes are defined by clear SOC and SOH bands. These properties are consistent
+with a dataset that was generated from a battery model or assembled through a
+controlled simulation. We therefore treat the dataset as a realistic benchmark
+for methodology rather than as a sample of field failures. Section~\ref{sec:limits}
+discusses the consequences.
+
+\section{Methodology}
+
+\subsection{Exploratory Analysis and Preprocessing}
+
+We first inspect the distributions of SOC and SOH, the correlation structure of
+the main electrical and aging variables, and the relationship between SOH and
+cycle count. These views guide feature selection and model interpretation.
+
+All numeric features are standardised before modelling. For regression and
+classification we use an 80/20 train--test split with a fixed random seed. The
+classification split is stratified so that every class appears in both
+partitions. We exclude \texttt{soc\_pct}, \texttt{soh\_pct} and
+\texttt{depth\_of\_discharge\_pct} from the model inputs because they are target
+variables or direct complements of a target. For SOH regression we additionally
+exclude \texttt{capacity\_fade\_pct} and \texttt{resistance\_growth\_pct},
+which are direct degradation definitions, and retain 25 operating and aging
+signals. For classification we retain 27 features, including capacity fade and
+resistance growth, because the state label depends on both charge and health.
+
+\subsection{SOH Regression}
+
+The regression target is SOH in percent. We compare four models: linear
+regression, a random forest with 300 trees, gradient boosting with 300 trees and
+a learning rate of 0.05, and a stacking ensemble. The stacking ensemble uses a
+random forest and a gradient-boosting model as base learners, five-fold internal
+cross-validation, and a linear meta-learner. Models are evaluated on the held-out
+test set with root mean squared error (RMSE), mean absolute error (MAE) and the
+coefficient of determination ($R^2$).
+
+\subsection{Battery-State Classification}
+
+The classification target is the five-class battery state. We compare logistic
+regression, a random forest with 300 trees, and gradient boosting with 300 trees
+and a learning rate of 0.05. Logistic regression and the random forest use
+balanced class weights to reduce the influence of the dominant \texttt{Low\_SOC}
+class. We report accuracy and macro-F1. Macro-F1 gives every class equal weight
+and is therefore more informative than accuracy when one class contains most of
+the data. We also inspect the confusion matrix and per-class precision, recall
+and F1.
+
+\subsection{Health-State Clustering}
+
+For clustering we use six degradation features: cycle count, internal
+resistance, capacity fade, resistance growth, coulombic efficiency and energy
+efficiency. The features are standardised, and K-means is fitted for
+$K=2,\ldots,8$ with ten initialisations per value. We inspect the within-cluster
+inertia (elbow curve) and the silhouette score, then choose $K$ and profile each
+cluster by its mean SOH, cycle count, internal resistance, capacity fade and
+SOC. A two-dimensional PCA projection is used only for visualisation and does
+not enter the clustering.
+
+\section{Results}
+
+\subsection{Exploratory Findings}
+
+Figure~\ref{fig:dist} shows the two target distributions. SOC is strongly
+concentrated at low charge: more than half of the records have SOC equal to
+zero, and the remaining values spread towards 100\%. SOH is much closer to a
+symmetric distribution, with a mean of 86.7\% and a standard deviation of
+7.9\%. The contrast explains why SOC is difficult to predict as a continuous
+target but useful as a state label, while SOH is well suited to regression.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig1-dist.png}
+\caption{Distributions of SOC and SOH. SOC has a large point mass at zero,
+whereas SOH is approximately symmetric.}
+\label{fig:dist}
+\end{figure}
+
+Figure~\ref{fig:sohcycle} plots SOH against cycle count. The relationship is
+strong and monotone decreasing, with a Pearson correlation of $-0.96$.
+Internal resistance has a correlation of $-0.93$ with SOH, and capacity fade
+and resistance growth are also closely related to health. These are the signals
+that the regression models exploit.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig3-soh-cycle.png}
+\caption{SOH declines with cycle count. Colour encodes internal resistance.}
+\label{fig:sohcycle}
+\end{figure}
+
+\subsection{SOH Regression}
+
+Table~\ref{tab:regression} reports the test-set results. The stacked ensemble is
+the best model, with $R^2=0.9229$, RMSE $=2.200$ percentage points and MAE
+$=1.748$ percentage points. The differences between models are small. Linear
+regression reaches $R^2=0.9227$, gradient boosting reaches $0.9227$, and random
+forest reaches $0.9201$. The stacking ensemble improves RMSE by only 0.003
+percentage points over linear regression.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Model & RMSE & MAE & $R^2$ \\
+\midrule
+Linear regression & 2.203 & 1.749 & 0.9227 \\
+Random forest & 2.239 & 1.776 & 0.9201 \\
+Gradient boosting & 2.204 & 1.750 & 0.9227 \\
+Stacking ensemble & 2.200 & 1.748 & 0.9229 \\
+\bottomrule
+\end{tabular}
+\caption{SOH regression results on the test set. Errors are in percentage
+points of SOH.}
+\label{tab:regression}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig4-scatter.png}
+\caption{Predicted versus actual SOH for the stacked ensemble. The dashed line
+is the ideal $y=x$.}
+\label{fig:scatter}
+\end{figure}
+
+Figure~\ref{fig:scatter} shows that the predictions follow the diagonal closely
+across the full SOH range. The largest deviations occur at the low-SOH end,
+where the model has fewer examples. The feature-importance analysis in
+Appendix~\ref{app:extra} ranks cycle count, internal resistance and capacity
+fade as the dominant predictors. The near-equivalence of linear and tree models
+is consistent with the monotone, almost linear relationship in
+Figure~\ref{fig:sohcycle}.
+
+\subsection{Battery-State Classification}
+
+Table~\ref{tab:classification} reports the overall classification results.
+Gradient boosting is clearly the strongest model, with 94.7\% accuracy and a
+macro-F1 of 0.771. The random forest reaches 89.9\% accuracy and 0.698
+macro-F1, while logistic regression reaches 86.6\% accuracy and 0.693 macro-F1.
+The gap between accuracy and macro-F1 reflects the class imbalance: the dominant
+\texttt{Low\_SOC} class is easy to recognise, while the small
+\texttt{Degraded} class is much harder.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Model & Accuracy & Macro-F1 \\
+\midrule
+Logistic regression & 0.866 & 0.693 \\
+Random forest & 0.899 & 0.698 \\
+Gradient boosting & 0.947 & 0.771 \\
+\bottomrule
+\end{tabular}
+\caption{Battery-state classification results on the test set.}
+\label{tab:classification}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Class & Precision & Recall & F1 \\
+\midrule
+Aging\_State & 0.865 & 0.902 & 0.883 \\
+Degraded & 0.500 & 0.222 & 0.308 \\
+Healthy\_High\_SOC & 0.912 & 0.904 & 0.908 \\
+Low\_SOC & 0.983 & 0.990 & 0.987 \\
+Moderate\_State & 0.802 & 0.743 & 0.771 \\
+\bottomrule
+\end{tabular}
+\caption{Per-class results for the gradient-boosting classifier.}
+\label{tab:perclass}
+\end{table}
+
+Table~\ref{tab:perclass} and Figure~\ref{fig:confusion} give the per-class view.
+\texttt{Low\_SOC} is almost perfectly separated (F1 $=0.987$), and
+\texttt{Healthy\_High\_SOC} and \texttt{Aging\_State} also exceed 0.88 F1.
+\texttt{Moderate\_State} is the most confused among the charge states, because
+its SOC range lies between the low and high groups. \texttt{Degraded} is the
+hardest class: only nine test records belong to it, the recall is 0.222, and
+most errors are assigned to \texttt{Aging\_State}. This is an expected
+consequence of having 47 examples in the full dataset.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig6-confusion.png}
+\caption{Confusion matrix of the gradient-boosting classifier.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Health-State Clustering}
+
+Figure~\ref{fig:elbow} shows the elbow curve and silhouette score. The
+silhouette score is highest at $K=2$ (0.547) and decreases for larger values of
+$K$. The elbow curve is also consistent with a small number of groups. We
+therefore use $K=2$ for the final segmentation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig7-elbow.png}
+\caption{Elbow curve and silhouette score for $K=2,\ldots,8$.}
+\label{fig:elbow}
+\end{figure}
+
+Table~\ref{tab:clusters} profiles the two groups. The healthy group contains
+7,509 records with a mean SOH of 93.3\%, about 251 cycles, an internal
+resistance of 29.8~m$\Omega$ and 6.3\% capacity fade. The aging group contains
+7,491 records with a mean SOH of 80.0\%, about 749 cycles, an internal
+resistance of 50.5~m$\Omega$ and 18.9\% capacity fade. Mean SOC is almost
+identical in the two groups (22.8\% versus 22.5\%), which shows that the
+clustering is driven by health rather than by charge level.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\toprule
+Variable & Healthy & Aging \\
+\midrule
+Records & 7,509 & 7,491 \\
+Mean SOH (\%) & 93.28 & 80.00 \\
+Mean cycles & 251.5 & 748.6 \\
+Mean resistance (m$\Omega$) & 29.83 & 50.45 \\
+Mean capacity fade (\%) & 6.32 & 18.90 \\
+Mean SOC (\%) & 22.82 & 22.46 \\
+\bottomrule
+\end{tabular}
+\caption{Cluster profiles for the $K=2$ solution.}
+\label{tab:clusters}
+\end{table}
+
+The PCA projection in Appendix~\ref{app:extra} shows two separated regions,
+although the separation is less clear than the one-dimensional SOH gap because
+the projection discards information. The practical interpretation is still
+useful: the two groups correspond to maintenance-relevant health tiers, not to
+arbitrary subdivisions of the data.
+
+\section{Discussion}
+
+The most consistent finding is that SOH is highly predictable from operating
+and aging signals, and that the relationship is close to linear. Linear
+regression, gradient boosting and the stacked ensemble all land within 0.003
+$R^2$ of one another. This does not make the ensemble useless, but it changes
+the interpretation: the ensemble is not discovering a complex nonlinear
+structure that simpler models miss. Instead, cycle count and internal resistance
+carry most of the information, and they enter the target almost additively.
+
+The classification results show the same structure from a different angle. The
+dominant \texttt{Low\_SOC} class is easy to recognise because its charge range is
+disjoint from the other states. The difficult cases are the adjacent charge
+states and the rare \texttt{Degraded} class. A single accuracy number hides this
+pattern, which is why macro-F1 and per-class metrics are necessary. For a
+deployment that cares about catching degraded packs, the current model would
+need cost-sensitive learning or additional examples of the rare class.
+
+The clustering result is simple but actionable. A two-group solution with a
+silhouette score of 0.55 separates healthy packs from aging packs, and the
+groups differ by roughly 13 percentage points of SOH and 500 cycles. Because
+the two groups have nearly identical mean SOC, the segmentation is not merely a
+relabelling of charge level. This is the property that makes it useful for
+maintenance planning: it groups packs by wear rather than by the current
+mission state.
+
+Two dataset properties limit the strength of these conclusions. The first is
+regularity: several relationships are almost deterministic, and the class
+labels follow clear SOC and SOH bands. The second is balance by design: the
+flight phases are almost uniformly distributed, which is unusual for field
+telemetry. Both properties suggest that the data were generated or carefully
+curated rather than collected from uncontrolled flights. The methods are
+therefore demonstrated on a clean benchmark, and the numerical results should
+not be read as field-performance estimates.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+The main limitation is external validity. The dataset appears to be generated
+from a battery model, and its near-deterministic relationships make SOH easier
+to predict than it would be in real flight data. A model trained on this data
+may overstate the accuracy that can be expected from voltage, current and
+temperature measurements alone.
+
+The second limitation is the evaluation design. We use a single 80/20 split and
+moderate hyperparameter settings. A nested cross-validation study would give a
+more reliable estimate of generalisation and would make model selection less
+dependent on one test partition. The classification results are also sensitive
+to the 47 \texttt{Degraded} examples; a larger sample of that class is needed
+before drawing strong conclusions about fault detection.
+
+The third limitation is scope. We model each record independently and do not
+use the temporal order of a flight. Remaining useful life (RUL), which is the
+natural next question for maintenance, requires sequence models or survival
+models over complete charge--discharge trajectories. We also do not model
+temperature-driven degradation explicitly, even though temperature is available.
+
+Future work can proceed in three directions. First, the pipeline can be
+replicated on real UAV flight logs with timestamps and mission metadata.
+Second, RUL can be added as a sequence-to-one or sequence-to-sequence task using
+recurrent or transformer models. Third, the classification stage can use
+cost-sensitive losses and resampling to improve recall on \texttt{Degraded}
+packs, which are the most safety-relevant cases.
+
+\section{Conclusion}
+
+This paper presented a data mining study of UAV battery health and charge. On a
+public dataset of 15,000 records, SOH was predictable at $R^2=0.923$ with an
+RMSE of 2.20 percentage points. A gradient-boosted classifier reached 94.7\%
+accuracy and 0.77 macro-F1 across five battery states. K-means clustering on
+degradation signals separated a healthy group (SOH $\approx$ 93\%, about 251
+cycles) from an aging group (SOH $\approx$ 80\%, about 749 cycles) with a
+silhouette score of 0.55.
+
+The results also carry a methodological lesson. When a linear model matches a
+stacked ensemble, the most important finding may be the simplicity of the
+underlying signal rather than the sophistication of the model. Reporting
+macro-F1 alongside accuracy, and profiling clusters instead of stopping at a
+label, gives a more complete picture of battery condition. The next step is to
+test whether these patterns survive on real flight data, where noise, temperature
+excursions and irregular usage will make the problem harder.
+
+\begin{thebibliography}{99}
+
+\bibitem[Breiman(2001)]{breiman2001}
+Breiman, L. (2001). Random forests.
+\emph{Machine Learning}, 45(1):5--32.
+
+\bibitem[Friedman(2001)]{friedman2001}
+Friedman, J. H. (2001). Greedy function approximation: A gradient boosting
+machine. \emph{Annals of Statistics}, 29(5):1189--1232.
+
+\bibitem[Kaufman and Rousseeuw(1990)]{kaufman1990}
+Kaufman, L. and Rousseeuw, P. J. (1990). \emph{Finding Groups in Data: An
+Introduction to Cluster Analysis}. Wiley, New York.
+
+\bibitem[MacQueen(1967)]{macqueen1967}
+MacQueen, J. (1967). Some methods for classification and analysis of
+multivariate observations. In \emph{Proceedings of the Fifth Berkeley Symposium
+on Mathematical Statistics and Probability}, pages 281--297.
+
+\bibitem[Pedregosa et al.(2011)]{pedregosa2011}
+Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel,
+O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J.,
+Passos, A., Cournapeau, D., Brucher, M., Perrot, M., and Duchesnay, E. (2011).
+Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning
+Research}, 12:2825--2830.
+
+\bibitem[Rousseeuw(1987)]{rousseeuw1987}
+Rousseeuw, P. J. (1987). Silhouettes: A graphical aid to the interpretation and
+validation of cluster analysis. \emph{Journal of Computational and Applied
+Mathematics}, 20:53--65.
+
+\bibitem[Wolpert(1992)]{wolpert1992}
+Wolpert, D. H. (1992). Stacked generalization. \emph{Neural Networks},
+5(2):241--259.
+
+\bibitem[Kaggle(2026)]{kaggle2026}
+UAV Battery SOC and SOH Monitoring Dataset (2026). Kaggle.
+\url{https://www.kaggle.com/datasets/colabsss/uav-battery-soc-and-soh-monitoring-dataset}.
+
+\end{thebibliography}
+
+\appendix
+\section{Additional Figures}
+\label{app:extra}
+
+Figure~\ref{fig:heatmap} shows the correlation matrix of the main electrical,
+thermal and aging variables. Figure~\ref{fig:importance} reports the ten most
+important SOH predictors from the random forest. Figure~\ref{fig:pca} shows the
+PCA projection of the clustering features.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig2-heatmap.png}
+\caption{Correlation matrix of key battery variables.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig5-importance.png}
+\caption{Top SOH predictors by random-forest importance.}
+\label{fig:importance}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/fig8-pca.png}
+\caption{PCA projection of the degradation features, coloured by K-means
+cluster.}
+\label{fig:pca}
+\end{figure}
+
+\section{Variable Dictionary}
+
+Table~\ref{tab:variables} summarises the variables that carry most of the
+signal in the analysis. The full dataset contains 37 columns, including
+identifiers and derived indicators.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Variable & Description \\
+\midrule
+\texttt{voltage\_v} & Pack terminal voltage (V) \\
+\texttt{current\_a} & Discharge or charge current (A) \\
+\texttt{temperature\_c} & Pack temperature ($^\circ$C) \\
+\texttt{internal\_resistance\_mohm} & Internal resistance (m$\Omega$) \\
+\texttt{cycle\_count} & Number of completed charge-discharge cycles \\
+\texttt{soc\_pct} & State of charge (\%) \\
+\texttt{soh\_pct} & State of health (\%) \\
+\texttt{capacity\_fade\_pct} & Capacity loss relative to nominal (\%) \\
+\texttt{resistance\_growth\_pct} & Increase in internal resistance (\%) \\
+\texttt{energy\_efficiency\_pct} & Round-trip energy efficiency (\%) \\
+\texttt{flight\_phase} & Ground, takeoff, climb, cruise, hover, descent or landing \\
+\texttt{operation\_mode} & Charging, discharging or idle \\
+\texttt{battery\_type} & LiPo, Li-ion or LiHV \\
+\texttt{battery\_state\_category} & Five-class health and charge label \\
+\bottomrule
+\end{tabular}
+\caption{Key variables used in the analysis.}
+\label{tab:variables}
+\end{table*}
+
+\section{Model Configuration}
+
+Table~\ref{tab:configuration} lists the main configuration choices. All models
+use the same standardised feature matrix and the same train--test split, so the
+comparison is controlled.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Model & Configuration \\
+\midrule
+Linear regression & Ordinary least squares \\
+Random forest & 300 trees, squared-error criterion \\
+Gradient boosting & 300 trees, learning rate 0.05 \\
+Stacking ensemble & Random forest + gradient boosting, five-fold CV, linear meta-learner \\
+Logistic regression & Balanced class weights, maximum 1,000 iterations \\
+Random forest classifier & 300 trees, balanced class weights \\
+Gradient boosting classifier & 300 trees, learning rate 0.05 \\
+K-means & $K=2,\ldots,8$, ten initialisations per $K$ \\
+\bottomrule
+\end{tabular}
+\caption{Model configuration and hyperparameters.}
+\label{tab:configuration}
+\end{table*}
+
+\section{Reproducibility}
+
+All experiments use scikit-learn with a fixed random seed of 42. The regression
+and classification splits are 80/20. The classification split is stratified.
+The random forest uses 300 trees; gradient boosting uses 300 trees and a
+learning rate of 0.05. The stacking ensemble uses five-fold internal
+cross-validation and a linear meta-learner. K-means is fitted with ten
+initialisations for each value of $K$.
+
+The dataset, analysis code, figures and presentation are available in the
+project repository:
+
+\begin{center}
+\url{https://github.com/yms300/uav-battery-health}
+\end{center}
+
+\end{document}

@@ -1,0 +1,176 @@
+@page {
+  size: Letter;
+}
+
+html {
+  font-size: 10pt;
+}
+
+body {
+  margin: 0;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 10pt;
+  line-height: 1.29;
+  color: #000;
+  background: #fff;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.titleblock {
+  text-align: center;
+  margin: 0 0 10pt 0;
+}
+
+.titleblock .title {
+  font-size: 18pt;
+  font-weight: bold;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.titleblock .author {
+  font-size: 12pt;
+  margin-top: 9pt;
+  font-family: "Times New Roman", "Microsoft YaHei", "SimSun", serif;
+}
+
+.titleblock .affil {
+  font-size: 10pt;
+  line-height: 1.3;
+}
+
+.titleblock .abstract {
+  width: 88%;
+  margin: 10pt auto 0 auto;
+  font-size: 9pt;
+  line-height: 1.3;
+  text-align: justify;
+}
+
+main.columns {
+  column-count: 2;
+  column-gap: 0.30in;
+  column-fill: auto;
+}
+
+main.columns > .wide {
+  column-span: all;
+  break-before: column;
+}
+
+main.columns > .wide table {
+  width: 100%;
+  font-size: 8.6pt;
+}
+
+h1 {
+  font-size: 11pt;
+  font-weight: bold;
+  margin: 10pt 0 4.5pt 0;
+  line-height: 1.2;
+  break-after: avoid;
+  text-align: left;
+}
+
+h2 {
+  font-size: 10pt;
+  font-weight: bold;
+  font-style: italic;
+  margin: 7pt 0 3pt 0;
+  line-height: 1.2;
+  break-after: avoid;
+  text-align: left;
+}
+
+p {
+  margin: 0 0 4.6pt 0;
+  orphans: 3;
+  widows: 3;
+}
+
+ul, ol {
+  margin: 0 0 4.2pt 0;
+  padding-left: 16pt;
+}
+
+li {
+  margin: 0 0 2pt 0;
+}
+
+code {
+  font-family: "Courier New", monospace;
+  font-size: 8.6pt;
+}
+
+figure {
+  margin: 6pt 0 8pt 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+figure img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+figcaption {
+  font-size: 8.6pt;
+  line-height: 1.25;
+  margin-top: 3pt;
+  text-align: left;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1pt solid #000;
+  border-bottom: 1pt solid #000;
+  font-size: 8.6pt;
+  line-height: 1.2;
+  margin: 4pt 0 8pt 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+table caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 8.6pt;
+  line-height: 1.25;
+  margin-bottom: 2.5pt;
+}
+
+thead tr {
+  border-bottom: 0.6pt solid #000;
+}
+
+th, td {
+  padding: 1.7pt 3pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: bold;
+}
+
+td:nth-child(n+2),
+th:nth-child(n+2) {
+  text-align: right;
+}
+
+a {
+  color: #000;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.references p {
+  padding-left: 12pt;
+  text-indent: -12pt;
+  margin-bottom: 3pt;
+  font-size: 8.8pt;
+}
